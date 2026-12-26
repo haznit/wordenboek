@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Excel Search</title>
+  <!-- Load SheetJS from CDN to read Excel files -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    .controls { display: flex; gap: 12px; margin-bottom: 20px; }
+    input[type="text"] { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background-color: #f4f4f4; }
+    tr:hover { background-color: #f9f9f9; }
+  </style>
+</head>
+<body>
+
+  <h2>My Dictionnary</h2>
+  
+  <div class="controls">
+    <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" />
+    <input type="text" id="searchInput" placeholder="Type to search..." disabled />
+  </div>
+
+  <div id="tableContainer"></div>
+
+  <script>
+    let excelData = [];
+
+    // 1. Read the uploaded Excel file
+    document.getElementById('excelFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        
+        // Grab the first sheet
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        excelData = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        document.getElementById('searchInput').disabled = false;
+        renderTable(excelData);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // 2. Filter rows as the user types
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+      const query = e.target.value.toLowerCase();
+      const filtered = excelData.filter(row =>
+        Object.values(row).some(val => 
+          String(val).toLowerCase().includes(query)
+        )
+      );
+      renderTable(filtered);
+    });
+
+    // 3. Render the HTML table
+    function renderTable(rows) {
+      const container = document.getElementById('tableContainer');
+      if (rows.length === 0) {
+        container.innerHTML = "<p>No matching results found.</p>";
+        return;
+      }
+
+      const headers = Object.keys(rows[0]);
+      let html = "<table><thead><tr>";
+      headers.forEach(h => html += `<th>${h}</th>`);
+      html += "</tr></thead><tbody>";
+
+      rows.forEach(row => {
+        html += "<tr>";
+        headers.forEach(h => html += `<td>${row[h]}</td>`);
+        html += "</tr>";
+      });
+
+      html += "</tbody></table>";
+      container.innerHTML = html;
+    }
+  </script>
+
+</body>
+</html>

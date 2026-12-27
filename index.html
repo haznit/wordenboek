@@ -65,15 +65,16 @@
       document.getElementById('status').textContent = `Showing ${filtered.length} of ${excelData.length} rows.`;
       renderTable(filtered);
     });
-
-    function renderTable(rows) {
+      function renderTable(rows) {
       const container = document.getElementById('tableContainer');
       if (rows.length === 0) {
         container.innerHTML = "<p>No matching results found.</p>";
         return;
       }
 
-      const headers = Object.keys(rows[0]);
+      // Filter out any blank Excel columns (__EMPTY, __EMPTY_1, etc.)
+      const headers = Object.keys(rows[0]).filter(h => !h.startsWith('__EMPTY'));
+      
       let html = "<table><thead><tr>";
       headers.forEach(h => html += `<th>${h}</th>`);
       html += "</tr></thead><tbody>";

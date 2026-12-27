@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mijn wordenboek online</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- IMPORTANT: Paste your cdnjs <script> tag for xlsx.full.min.js on the line below -->
+  <script src="PASTE_YOUR_CDNJS_XLSX_SCRIPT_URL_HERE"></script>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; }
     input[type="text"] {
@@ -30,21 +31,29 @@
 
   <script>
     let excelData = [];
-    const EXCEL_FILE =https://docs.google.com/spreadsheets/d/1hxu7694_wXLSrJXDf8qJU4X8nUAVJxOG;
+    let validHeaders = [];
+    const SHEET_ID = '1hxu7694_wXLSrJXDf8qJU4X8nUAVJxOG';
+    const EXCEL_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=xlsx';
 
     window.addEventListener('DOMContentLoaded', async () => {
       const searchInput = document.getElementById('searchInput');
       const status = document.getElementById('status');
 
       try {
-        const response = await fetch(encodeURI(EXCEL_FILE));
-        if (!response.ok) throw new Error(`Could not find "${EXCEL_FILE}" (Status ${response.status})`);
+        const response = await fetch(EXCEL_URL);
+        if (!response.ok) {
+          throw new Error('Could not load Google Sheet. Make sure Share is set to "Anyone with the link".');
+        }
 
         const arrayBuffer = await response.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer, { type: 'array' });
         
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         excelData = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        if (excelData.length > 0) {
+          validHeaders = Object.keys(excelData[0]).filter(h => !h.startsWith('__EMPTY'));
+        }
 
         searchInput.disabled = false;
         searchInput.placeholder = "Type to search...";
@@ -58,30 +67,26 @@
     document.getElementById('searchInput').addEventListener('input', function(e) {
       const query = e.target.value.toLowerCase();
       const filtered = excelData.filter(row =>
-        Object.values(row).some(val => 
-          String(val).toLowerCase().includes(query)
-        )
+        validHeaders.some(h => String(row[h]).toLowerCase().includes(query))
       );
       document.getElementById('status').textContent = `Showing ${filtered.length} of ${excelData.length} rows.`;
       renderTable(filtered);
     });
-      function renderTable(rows) {
+
+    function renderTable(rows) {
       const container = document.getElementById('tableContainer');
       if (rows.length === 0) {
         container.innerHTML = "<p>No matching results found.</p>";
         return;
       }
 
-      // Filter out any blank Excel columns (__EMPTY, __EMPTY_1, etc.)
-      const headers = Object.keys(rows[0]).filter(h => !h.startsWith('__EMPTY'));
-      
       let html = "<table><thead><tr>";
-      headers.forEach(h => html += `<th>${h}</th>`);
+      validHeaders.forEach(h => html += `<th>${h}</th>`);
       html += "</tr></thead><tbody>";
 
       rows.forEach(row => {
         html += "<tr>";
-        headers.forEach(h => html += `<td>${row[h]}</td>`);
+        validHeaders.forEach(h => html += `<td>${row[h]}</td>`);
         html += "</tr>";
       });
 

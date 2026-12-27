@@ -73,6 +73,11 @@
       renderTable(filtered);
     });
 
+    function speakJapanese(text) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ja-JP';
+      speechSynthesis.speak(utterance);
+    }
     function renderTable(rows) {
       const container = document.getElementById('tableContainer');
       if (rows.length === 0) {
@@ -86,7 +91,15 @@
 
       rows.forEach(row => {
         html += "<tr>";
-        validHeaders.forEach(h => html += `<td>${row[h]}</td>`);
+        validHeaders.forEach(h => {
+          const val = String(row[h] || "");
+          if (h.toLowerCase() === 'japans' && val.trim() !== "") {
+            const safeText = val.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            html += `<td>${val} <button onclick="speakJapanese('${safeText}')" title="Listen">🔊</button></td>`;
+          } else {
+            html += `<td>${val}</td>`;
+          }
+        });
         html += "</tr>";
       });
 

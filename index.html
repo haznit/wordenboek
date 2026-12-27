@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Excel Search</title>
+  <title>Excel Data Search</title>
   <script src="https://sheetjs.com"></script>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; }
@@ -30,16 +30,15 @@
 
   <script>
     let excelData = [];
-    const EXCEL_FILE = 'Suryoyo Leshono dropbox 17-08-2014.xlsx'; // Make sure this matches your Excel filename
+    const EXCEL_FILE = 'Suryoyo Leshono dropbox 17-08-2014.xlsx';
 
-    // Automatically fetch the Excel file on page load
     window.addEventListener('DOMContentLoaded', async () => {
       const searchInput = document.getElementById('searchInput');
       const status = document.getElementById('status');
 
       try {
-        const response = await fetch(EXCEL_FILE);
-        if (!response.ok) throw new Error(`Could not find ${EXCEL_FILE}`);
+        const response = await fetch(encodeURI(EXCEL_FILE));
+        if (!response.ok) throw new Error(`Could not find "${EXCEL_FILE}" (Status ${response.status})`);
 
         const arrayBuffer = await response.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer, { type: 'array' });
@@ -56,7 +55,6 @@
       }
     });
 
-    // Filter rows as you type
     document.getElementById('searchInput').addEventListener('input', function(e) {
       const query = e.target.value.toLowerCase();
       const filtered = excelData.filter(row =>

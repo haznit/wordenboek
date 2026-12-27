@@ -80,11 +80,27 @@
       renderTable(filtered);
     });
 
-    function speakJapanese(text) {
+    // Map your exact column headers to browser speech language codes
+    const VOICE_LANGS = {
+      'français': 'fr-FR',
+      'nederlands': 'nl-NL',
+      'turcs': 'tr-TR',
+      'japans': 'ja-JP'
+    };
+
+    // Speak text out loud in the matching language
+    function speakText(btn) {
+      const text = btn.getAttribute('data-text');
+      const lang = btn.getAttribute('data-lang');
+      if (!text || !lang) return;
+
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'ja-JP';
-      speechSynthesis.speak(utterance);
+      utterance.lang = lang;
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
     }
+
     function renderTable(rows) {
       const container = document.getElementById('tableContainer');
       if (rows.length === 0) {
@@ -100,9 +116,11 @@
         html += "<tr>";
         validHeaders.forEach(h => {
           const val = String(row[h] || "");
-          if (h.toLowerCase() === 'japans' && val.trim() !== "") {
-            const safeText = val.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-            html += `<td>${val} <button onclick="speakJapanese('${safeText}')" title="Listen">🔊</button></td>`;
+          const langCode = VOICE_LANGS[h.trim().toLowerCase()];
+
+          if (langCode && val.trim() !== "") {
+            const escaped = val.replace(/"/g, '&quot;');
+            html += `<td>${val} <button type="button" class="speak-btn" data-text="${escaped}" data-lang="${langCode}" onclick="speakText(this)" title="Listen">🔊</button></td>`;
           } else {
             html += `<td>${val}</td>`;
           }
